@@ -1,22 +1,261 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
     <head>
         <meta charset="utf-8">
-        <title>naoya1110.github.io</title>
-        <link href="style.css" rel="stylesheet">
-        <script src="geolocation.js" defer></script>
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#0d1014">
+        <title>Geolocation</title>
+        <style>
+            :root {
+                --bg: #0d1014;
+                --card: #161b22;
+                --line: #262d36;
+                --fg: #eef1f5;
+                --muted: #8b95a3;
+                --accent: #3ddc84;
+                --accent-dim: rgba(61, 220, 132, .15);
+                --rec: #ff4d4f;
+                --warn: #ffd23f;
+                --mono: "SF Mono", Consolas, "Roboto Mono", "Courier New", monospace;
+            }
+            * { box-sizing: border-box; }
+            html, body { margin: 0; }
+            body {
+                background:
+                    radial-gradient(1200px 500px at 50% -200px, rgba(61, 220, 132, .10), transparent 70%),
+                    var(--bg);
+                color: var(--fg);
+                font-family: system-ui, -apple-system, "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif;
+                min-height: 100vh;
+            }
+            .wrap {
+                max-width: 720px;
+                margin: 0 auto;
+                padding: 20px 16px 40px;
+                display: flex;
+                flex-direction: column;
+                gap: 14px;
+            }
+
+            /* ---------- header ---------- */
+            header {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                gap: 12px;
+            }
+            header h1 {
+                margin: 0;
+                font-size: 22px;
+                font-weight: 700;
+                letter-spacing: .04em;
+            }
+            header a { color: var(--muted); font-size: 13px; text-decoration: none; }
+            header a:hover { color: var(--fg); }
+            .realtime {
+                font-family: var(--mono);
+                font-variant-numeric: tabular-nums;
+                color: var(--muted);
+                font-size: 14px;
+            }
+
+            /* ---------- status ---------- */
+            .status {
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                font-size: 14px;
+                color: var(--muted);
+            }
+            .dot {
+                width: 10px; height: 10px;
+                border-radius: 50%;
+                background: var(--muted);
+                flex: none;
+            }
+            .status.live .dot { background: var(--accent); box-shadow: 0 0 0 0 var(--accent); animation: pulse 2s infinite; }
+            .status.live #statusText { color: var(--accent); }
+            .status.error .dot { background: var(--rec); }
+            .status.error #statusText { color: var(--rec); }
+            @keyframes pulse {
+                0%   { box-shadow: 0 0 0 0 rgba(61, 220, 132, .6); }
+                70%  { box-shadow: 0 0 0 10px rgba(61, 220, 132, 0); }
+                100% { box-shadow: 0 0 0 0 rgba(61, 220, 132, 0); }
+            }
+            .status .right { margin-left: auto; font-family: var(--mono); }
+
+            /* ---------- cards ---------- */
+            .card {
+                background: var(--card);
+                border: 1px solid var(--line);
+                border-radius: 14px;
+                padding: 16px 18px;
+            }
+            .label {
+                font-size: 12px;
+                font-weight: 600;
+                letter-spacing: .12em;
+                text-transform: uppercase;
+                color: var(--muted);
+            }
+            .unit { font-size: .45em; color: var(--muted); margin-left: 4px; font-weight: 500; }
+
+            .coords { display: grid; gap: 12px; }
+            .coord .value {
+                font-family: var(--mono);
+                font-variant-numeric: tabular-nums;
+                font-size: clamp(30px, 9vw, 48px);
+                font-weight: 700;
+                line-height: 1.15;
+                margin-top: 2px;
+                word-break: break-all;
+            }
+            .map-btn {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                gap: 8px;
+                margin-top: 4px;
+                padding: 12px;
+                border-radius: 10px;
+                background: var(--accent-dim);
+                color: var(--accent);
+                font-weight: 600;
+                text-decoration: none;
+                border: 1px solid rgba(61, 220, 132, .35);
+            }
+            .map-btn:hover { background: rgba(61, 220, 132, .25); }
+            .map-btn.disabled { opacity: .4; pointer-events: none; }
+
+            .stats {
+                display: grid;
+                grid-template-columns: repeat(3, 1fr);
+                gap: 12px;
+            }
+            .stat .value {
+                font-family: var(--mono);
+                font-variant-numeric: tabular-nums;
+                font-size: clamp(24px, 7vw, 34px);
+                font-weight: 700;
+                margin-top: 6px;
+                display: flex;
+                align-items: baseline;
+            }
+            .stat .sub { font-size: 12px; color: var(--muted); margin-top: 2px; font-family: var(--mono); min-height: 1.2em; }
+            .compass {
+                width: 22px; height: 22px;
+                margin-left: auto;
+                align-self: center;
+                transition: transform .4s ease, opacity .3s;
+            }
+            .compass.unknown { opacity: .2; }
+
+            /* ---------- log ---------- */
+            .log-head {
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                margin-bottom: 12px;
+            }
+            .log-head .label { flex: 1; }
+            #logCount { font-family: var(--mono); font-size: 14px; color: var(--muted); }
+            .log.recording { border-color: rgba(255, 77, 79, .5); }
+            .log.recording .rec-dot { background: var(--rec); animation: blink 1s steps(1) infinite; }
+            .log.recording #logCount { color: var(--rec); }
+            .rec-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--line); }
+            @keyframes blink { 50% { opacity: .2; } }
+            .buttons { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+            button {
+                font: inherit;
+                font-size: 15px;
+                font-weight: 600;
+                padding: 12px 8px;
+                border-radius: 10px;
+                border: 1px solid #36404c;
+                background: #222933;
+                color: var(--fg);
+                cursor: pointer;
+                transition: background .15s, opacity .15s;
+            }
+            button:hover:not(:disabled) { background: #2b3440; }
+            button:disabled { opacity: .3; cursor: not-allowed; }
+            #startLogBtn { background: #1f8f52; border-color: #26a862; }
+            #startLogBtn:hover:not(:disabled) { background: #24a05c; }
+            #stopLogBtn { background: #b3261e; border-color: #d0342b; }
+            #stopLogBtn:hover:not(:disabled) { background: #c42c23; }
+
+            @media (max-width: 420px) {
+                .stats { grid-template-columns: 1fr 1fr; }
+                .stats .stat:last-child { grid-column: span 2; }
+            }
+        </style>
+        <script src="geolocation.js?v=2" defer></script>
         <script src="realtime_clock.js"></script>
     </head>
 
     <body>
-        <div class="realtime" id="realtime"></div>
-        <div class="lat" id="lat"></div>
-        <div class="lng" id="lng"></div>
-        <div class="heading" id="heading"></div>
-        <div class="speed" id="speed"></div>
-        <div class="accuracy" id="accuracy"></div>
-        <a id="maplink" href=''>google mapで見る</a>
-        <div class="count" id="count"></div>
+        <div class="wrap">
+            <header>
+                <h1>Geolocation</h1>
+                <div class="realtime" id="realtime"></div>
+            </header>
 
+            <div class="status" id="status">
+                <span class="dot"></span>
+                <span id="statusText">Waiting for GPS...</span>
+                <span class="right" id="count">updates: 0</span>
+            </div>
+
+            <div class="card coords">
+                <div class="coord">
+                    <div class="label">Latitude</div>
+                    <div class="value"><span id="lat">--.------</span><span class="unit">°</span></div>
+                </div>
+                <div class="coord">
+                    <div class="label">Longitude</div>
+                    <div class="value"><span id="lng">---.------</span><span class="unit">°</span></div>
+                </div>
+                <a id="maplink" class="map-btn disabled" href="#" target="_blank" rel="noopener">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg>
+                    Open in Google Maps
+                </a>
+            </div>
+
+            <div class="stats">
+                <div class="card stat">
+                    <div class="label">Heading</div>
+                    <div class="value">
+                        <span id="heading">-</span><span class="unit">°</span>
+                        <svg id="compass" class="compass unknown" viewBox="0 0 24 24"><path d="M12 2l6 18-6-4-6 4z" fill="var(--accent)"/></svg>
+                    </div>
+                    <div class="sub">&nbsp;</div>
+                </div>
+                <div class="card stat">
+                    <div class="label">Speed</div>
+                    <div class="value"><span id="speed">-</span><span class="unit">m/s</span></div>
+                    <div class="sub" id="speedKmh">&nbsp;</div>
+                </div>
+                <div class="card stat">
+                    <div class="label">Accuracy</div>
+                    <div class="value"><span id="accuracy">-</span><span class="unit">m</span></div>
+                    <div class="sub">&nbsp;</div>
+                </div>
+            </div>
+
+            <div class="card log" id="logPanel">
+                <div class="log-head">
+                    <span class="rec-dot"></span>
+                    <span class="label">Log</span>
+                    <span id="logCount"></span>
+                </div>
+                <div class="buttons">
+                    <button id="startLogBtn" onclick="startLog()">Start Log</button>
+                    <button id="stopLogBtn" onclick="stopLog()">Stop Log</button>
+                    <button id="downloadBtn" onclick="downloadCsv()">Download CSV</button>
+                </div>
+            </div>
+
+            <header><span></span><a href="index.html">Back to Top</a></header>
+        </div>
     </body>
 </html>
