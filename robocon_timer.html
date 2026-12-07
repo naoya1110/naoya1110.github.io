@@ -423,6 +423,10 @@
     startBtn.addEventListener('click', toggle);
     resetBtn.addEventListener('click', reset);
     $('fsBtn').addEventListener('click', toggleFs);
+    // 全画面中はボタン表示を「Exit Fullscreen」に切り替える（Escキーで戻った場合も追従）
+    document.addEventListener('fullscreenchange', () => {
+      $('fsBtn').firstChild.textContent = document.fullscreenElement ? 'Exit Fullscreen' : 'Fullscreen';
+    });
     $('min').addEventListener('change', onInputChange);
     $('sec').addEventListener('change', onInputChange);
     $('cdOn').addEventListener('change', saveSettings);
