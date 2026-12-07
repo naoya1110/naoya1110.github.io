@@ -75,8 +75,9 @@
     body.running #display, body.running #status { color: var(--run); }
     body.paused #display, body.paused #status { color: var(--cd); }
     body.paused #display { animation: blink 1.6s steps(1) infinite; }
-    body.warn #display, body.warn #status { color: var(--warn); }
-    body.warn #bar { background: var(--warn); }
+    /* 残りN秒のビープ後は黄色、タイムアップで赤 */
+    body.warn #display, body.warn #status { color: var(--cd); }
+    body.warn #bar { background: var(--cd); }
     body.finished #display, body.finished #status { color: var(--warn); }
     body.finished #display { animation: blink 1s steps(1) infinite; }
     @keyframes blink { 50% { opacity: .25; } }
@@ -233,6 +234,7 @@
     }
     const tickSound = () => beep(880, 0.15);
     const startSound = () => beep(1320, 0.7);
+    const warnSound = () => beep(880, 0.5);   // 残りN秒のビープ（0.5秒）
     const lastSecSound = () => beep(660, 0.12, 'sine', 0, 0.3);
     const buzzer = () => { for (let i = 0; i < 3; i++) beep(440, 0.45, 'square', i * 0.6, 0.25); };
 
@@ -382,7 +384,7 @@
         display.textContent = fmt(remainingMs);
       }
       $('bar').style.width = (remainingMs / totalMs * 100) + '%';
-      document.body.classList.toggle('warn', state === 'running' && remainingMs <= 10000);
+      document.body.classList.toggle('warn', state === 'running' && warnSec > 0 && remainingMs <= warnSec * 1000);
     }
     function tick() {
       const now = performance.now();
@@ -400,7 +402,7 @@
         const s = Math.ceil(remainingMs / 1000);
         if (s !== lastSec) {
           lastSec = s;
-          if (warnSec > 0 && s === warnSec) tickSound();   // 残りN秒で1回
+          if (warnSec > 0 && s === warnSec) warnSound();   // 残りN秒で1回
           if (s <= 5) lastSecSound();      // 残り5秒から毎秒
         }
         if (now > startFlashUntil && statusEl.textContent === 'START!') statusEl.textContent = LABELS.running[0];
