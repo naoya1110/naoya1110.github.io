@@ -41,7 +41,11 @@
 
 「Carriculum Vitae」を「Curriculum Vitae」に修正した（index.html と cv.html）。コミット e632365 に含まれる。
 
-### 3. 位置情報ページ（geolocation.html / geolocation.js）の改良【未コミット】
+### 3. 位置情報ページ（geolocation.html / geolocation.js）の改良【公開済み】
+
+公開URL: https://naoya1110.github.io/geolocation.html
+
+コミット 37c7bd0（main に push 済み。WORKLOG.md と CLAUDE.md の追加も含む）
 
 - **単位**：緯度・経度は °、進行方向は °、速度は m/s、精度は m を付けた。
 - **値がないとき**：停止中などで進行方向・速度の値がない場合、`0` ではなく `-` と表示するようにした。
@@ -63,7 +67,6 @@
 精度でデータを除く機能は、まだ実装していない。
 
 ### 未対応・次回以降
-- 位置情報ページの変更はまだコミット・push していない。
 - タイマーと位置情報ページは、ブラウザ・スマートフォンでの実機確認をまだしていない。
 - 以前からの不具合で、まだ直していないもの：
   - draw.html が AnyChart（acgraph）を読み込んでおらず動かない。
