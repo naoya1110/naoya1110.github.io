@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="ja">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>ロボコンタイマー</title>
+  <title>Robot Contest Timer</title>
   <style>
     :root {
       --bg: #111418;
@@ -149,40 +149,40 @@
 
 <body class="idle">
   <header>
-    <h1>ロボコンタイマー</h1>
-    <a href="index.html">トップへ戻る</a>
+    <h1>Robot Contest Timer</h1>
+    <a href="index.html">Back to Top</a>
   </header>
 
   <main>
-    <div id="status">準備完了</div>
+    <div id="status">READY</div>
     <div id="display">03:00</div>
     <div class="progress"><div id="bar"></div></div>
   </main>
 
   <div class="panel">
     <div class="row">
-      <button id="startBtn" class="primary">スタート<kbd>Space</kbd></button>
-      <button id="resetBtn">リセット<kbd>R</kbd></button>
-      <button id="fsBtn">全画面<kbd>F</kbd></button>
+      <button id="startBtn" class="primary">Start<kbd>Space</kbd></button>
+      <button id="resetBtn">Reset<kbd>R</kbd></button>
+      <button id="fsBtn">Fullscreen<kbd>F</kbd></button>
     </div>
 
     <div class="row setting">
-      制限時間
-      <input type="number" id="min" min="0" max="30" step="1" value="3"> 分
-      <input type="number" id="sec" min="0" max="59" step="1" value="00"> 秒
+      Time Limit
+      <input type="number" id="min" min="0" max="30" step="1" value="3"> min
+      <input type="number" id="sec" min="0" max="59" step="1" value="00"> sec
       <span class="sep"></span>
-      <button class="small preset" data-sec="60">1分</button>
-      <button class="small preset" data-sec="120">2分</button>
-      <button class="small preset" data-sec="180">3分</button>
-      <button class="small preset" data-sec="300">5分</button>
-      <button class="small preset" data-sec="600">10分</button>
-      <button class="small preset" data-sec="1800">30分</button>
+      <button class="small preset" data-sec="60">1 min</button>
+      <button class="small preset" data-sec="120">2 min</button>
+      <button class="small preset" data-sec="180">3 min</button>
+      <button class="small preset" data-sec="300">5 min</button>
+      <button class="small preset" data-sec="600">10 min</button>
+      <button class="small preset" data-sec="1800">30 min</button>
     </div>
 
     <div class="row setting">
-      <label class="check"><input type="checkbox" id="cdOn" checked> スタート前に5秒カウントダウン</label>
+      <label class="check"><input type="checkbox" id="cdOn" checked> 5-second countdown before start</label>
       <span class="sep"></span>
-      <label class="check"><input type="checkbox" id="soundOn" checked> 音を鳴らす</label>
+      <label class="check"><input type="checkbox" id="soundOn" checked> Sound</label>
     </div>
   </div>
 
@@ -298,11 +298,11 @@
 
     // ---------- 状態遷移 ----------
     const LABELS = {
-      idle: ['準備完了', 'スタート'],
-      countdown: ['まもなく開始', '中止'],
-      running: ['競技中', '一時停止'],
-      paused: ['一時停止中', '再開'],
-      finished: ['TIME UP', 'もう一度']
+      idle: ['READY', 'Start'],
+      countdown: ['GET READY', 'Cancel'],
+      running: ['RUNNING', 'Pause'],
+      paused: ['PAUSED', 'Resume'],
+      finished: ['TIME UP', 'Restart']
     };
     function setState(s) {
       state = s;
