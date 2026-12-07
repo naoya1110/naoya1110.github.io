@@ -178,6 +178,8 @@
     <div class="row setting">
       <label class="check"><input type="checkbox" id="cdOn" checked> 5-second countdown before start</label>
       <span class="sep"></span>
+      <label class="check">Beep at <input type="number" id="warnSec" min="0" max="1799" step="1" value="10"> sec remaining (0 = off)</label>
+      <span class="sep"></span>
       <label class="check"><input type="checkbox" id="soundOn" checked> Sound</label>
     </div>
   </div>
@@ -273,10 +275,16 @@
     function onInputChange() {
       applySetting(clampSetting(parseInt($('min').value, 10), parseInt($('sec').value, 10)));
     }
+    // 残りN秒のビープ（0でオフ、デフォルト10秒）
+    let warnSec = 10;
+    function setWarnSec(n) {
+      warnSec = Number.isFinite(n) ? Math.min(Math.max(Math.floor(n), 0), MAX_SEC - 1) : 10;
+      $('warnSec').value = warnSec;
+    }
     function saveSettings() {
       try {
         localStorage.setItem(STORE_KEY, JSON.stringify({
-          sec: totalMs / 1000, cd: $('cdOn').checked, sound: $('soundOn').checked
+          sec: totalMs / 1000, cd: $('cdOn').checked, sound: $('soundOn').checked, warn: warnSec
         }));
       } catch (e) {}
     }
@@ -286,6 +294,7 @@
         if (s) {
           if (typeof s.cd === 'boolean') $('cdOn').checked = s.cd;
           if (typeof s.sound === 'boolean') $('soundOn').checked = s.sound;
+          if (Number.isFinite(s.warn)) setWarnSec(s.warn);
           if (Number.isFinite(s.sec)) { applySetting(clampSetting(Math.floor(s.sec / 60), s.sec % 60)); return; }
         }
       } catch (e) {}
@@ -390,6 +399,7 @@
         const s = Math.ceil(remainingMs / 1000);
         if (s !== lastSec) {
           lastSec = s;
+          if (warnSec > 0 && s === warnSec) tickSound();   // 残りN秒で1回
           if (s <= 5) lastSecSound();      // 残り5秒から毎秒
         }
         if (now > startFlashUntil && statusEl.textContent === 'START!') statusEl.textContent = LABELS.running[0];
@@ -413,6 +423,7 @@
     $('min').addEventListener('change', onInputChange);
     $('sec').addEventListener('change', onInputChange);
     $('cdOn').addEventListener('change', saveSettings);
+    $('warnSec').addEventListener('change', () => { setWarnSec(parseInt($('warnSec').value, 10)); saveSettings(); });
     $('soundOn').addEventListener('change', saveSettings);
     document.querySelectorAll('.preset').forEach((b) => {
       b.addEventListener('click', () => applySetting(Number(b.dataset.sec)));
