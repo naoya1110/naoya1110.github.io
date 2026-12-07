@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ロボコンタイマー</title>
+  <style>
+    :root {
+      --bg: #111418;
+      --fg: #f2f4f7;
+      --muted: #8a93a0;
+      --panel: #1b2027;
+      --line: #2c333d;
+      --cd: #ffd23f;
+      --run: #3ddc84;
+      --warn: #ff5252;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; }
+    body {
+      background: var(--bg);
+      color: var(--fg);
+      font-family: system-ui, -apple-system, "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif;
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 20px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+    header a { color: var(--muted); }
+    header h1 { font-size: 16px; margin: 0; font-weight: 600; }
+
+    main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 0 16px;
+    }
+    #status {
+      font-size: clamp(20px, 4vw, 48px);
+      font-weight: 700;
+      letter-spacing: .15em;
+      color: var(--muted);
+      min-height: 1.3em;
+    }
+    #display {
+      font-family: "SF Mono", Consolas, "Roboto Mono", "Courier New", monospace;
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+      font-size: min(25vw, 46vh);
+      line-height: 1.05;
+      color: var(--fg);
+      white-space: nowrap;
+      transition: color .2s;
+    }
+    .progress {
+      width: min(90vw, 1200px);
+      height: 14px;
+      background: var(--line);
+      border-radius: 7px;
+      overflow: hidden;
+      margin-top: 12px;
+    }
+    #bar { height: 100%; width: 100%; background: var(--run); }
+
+    body.countdown #display, body.countdown #status { color: var(--cd); }
+    body.running #display, body.running #status { color: var(--run); }
+    body.paused #display, body.paused #status { color: var(--cd); }
+    body.paused #display { animation: blink 1.6s steps(1) infinite; }
+    body.warn #display, body.warn #status { color: var(--warn); }
+    body.warn #bar { background: var(--warn); }
+    body.finished #display, body.finished #status { color: var(--warn); }
+    body.finished #display { animation: blink 1s steps(1) infinite; }
+    @keyframes blink { 50% { opacity: .25; } }
+
+    .panel {
+      background: var(--panel);
+      border-top: 1px solid var(--line);
+      padding: 16px 20px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      align-items: center;
+    }
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: center;
+    }
+    button {
+      font: inherit;
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--fg);
+      background: #2a313b;
+      border: 1px solid #3a434f;
+      border-radius: 8px;
+      padding: 10px 22px;
+      cursor: pointer;
+    }
+    button:hover:not(:disabled) { background: #343c48; }
+    button:disabled { opacity: .35; cursor: not-allowed; }
+    button.primary {
+      background: #1f8f52;
+      border-color: #26a862;
+      min-width: 9em;
+      font-size: 22px;
+    }
+    button.primary:hover:not(:disabled) { background: #24a05c; }
+    button.small { font-size: 14px; padding: 6px 12px; }
+    kbd {
+      font-size: 11px;
+      color: var(--muted);
+      border: 1px solid #3a434f;
+      border-radius: 4px;
+      padding: 0 4px;
+      margin-left: 6px;
+      vertical-align: middle;
+    }
+    .setting { color: var(--muted); font-size: 15px; }
+    input[type=number] {
+      font: inherit;
+      font-size: 22px;
+      font-family: Consolas, monospace;
+      width: 3.6em;
+      padding: 4px 6px;
+      text-align: right;
+      color: var(--fg);
+      background: #0e1115;
+      border: 1px solid #3a434f;
+      border-radius: 6px;
+    }
+    input:disabled { opacity: .45; }
+    label.check { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-size: 15px; }
+    label.check input { width: 18px; height: 18px; }
+    .sep { width: 1px; height: 26px; background: var(--line); margin: 0 6px; }
+  </style>
+</head>
+
+<body class="idle">
+  <header>
+    <h1>ロボコンタイマー</h1>
+    <a href="index.html">トップへ戻る</a>
+  </header>
+
+  <main>
+    <div id="status">準備完了</div>
+    <div id="display">03:00</div>
+    <div class="progress"><div id="bar"></div></div>
+  </main>
+
+  <div class="panel">
+    <div class="row">
+      <button id="startBtn" class="primary">スタート<kbd>Space</kbd></button>
+      <button id="resetBtn">リセット<kbd>R</kbd></button>
+      <button id="fsBtn">全画面<kbd>F</kbd></button>
+    </div>
+
+    <div class="row setting">
+      制限時間
+      <input type="number" id="min" min="0" max="30" step="1" value="3"> 分
+      <input type="number" id="sec" min="0" max="59" step="1" value="00"> 秒
+      <span class="sep"></span>
+      <button class="small preset" data-sec="60">1分</button>
+      <button class="small preset" data-sec="120">2分</button>
+      <button class="small preset" data-sec="180">3分</button>
+      <button class="small preset" data-sec="300">5分</button>
+      <button class="small preset" data-sec="600">10分</button>
+      <button class="small preset" data-sec="1800">30分</button>
+    </div>
+
+    <div class="row setting">
+      <label class="check"><input type="checkbox" id="cdOn" checked> スタート前に5秒カウントダウン</label>
+      <span class="sep"></span>
+      <label class="check"><input type="checkbox" id="soundOn" checked> 音を鳴らす</label>
+    </div>
+  </div>
+
+  <script>
+    const MAX_SEC = 30 * 60;      // 最大30分
+    const CD_SEC = 5;             // カウントダウン秒数
+    const STORE_KEY = 'robocon-timer-settings';
+
+    const $ = (id) => document.getElementById(id);
+    const display = $('display');
+    const statusEl = $('status');
+    const startBtn = $('startBtn');
+    const resetBtn = $('resetBtn');
+
+    // state: idle | countdown | running | paused | finished
+    let state = 'idle';
+    let totalMs = 180000;
+    let remainingMs = totalMs;
+    let endAt = 0;        // 競技終了予定時刻 (performance.now 基準)
+    let cdEndAt = 0;      // カウントダウン終了予定時刻
+    let lastCd = null;
+    let lastSec = null;
+    let startFlashUntil = 0;
+    let wakeLock = null;
+
+    // ---------- 音 ----------
+    let ac = null;
+    function ensureAudio() {
+      if (!ac) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) ac = new AC();
+      }
+      if (ac && ac.state === 'suspended') ac.resume();
+    }
+    function beep(freq, dur, type = 'sine', delay = 0, vol = 0.4) {
+      if (!ac || !$('soundOn').checked) return;
+      const t = ac.currentTime + delay;
+      const o = ac.createOscillator();
+      const g = ac.createGain();
+      o.type = type;
+      o.frequency.value = freq;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol, t + 0.01);
+      g.gain.setValueAtTime(vol, t + dur - 0.05);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g).connect(ac.destination);
+      o.start(t);
+      o.stop(t + dur + 0.02);
+    }
+    const tickSound = () => beep(880, 0.15);
+    const startSound = () => beep(1320, 0.7);
+    const lastSecSound = () => beep(660, 0.12, 'sine', 0, 0.3);
+    const buzzer = () => { for (let i = 0; i < 3; i++) beep(440, 0.45, 'square', i * 0.6, 0.25); };
+
+    // ---------- 画面スリープ防止 ----------
+    async function keepAwake(on) {
+      try {
+        if (on && !wakeLock && 'wakeLock' in navigator) {
+          wakeLock = await navigator.wakeLock.request('screen');
+          wakeLock.addEventListener('release', () => { wakeLock = null; });
+        } else if (!on && wakeLock) {
+          await wakeLock.release();
+          wakeLock = null;
+        }
+      } catch (e) { /* 非対応・拒否時は無視 */ }
+    }
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && ['countdown', 'running', 'paused'].includes(state)) keepAwake(true);
+    });
+
+    // ---------- 設定 ----------
+    function clampSetting(m, s) {
+      m = Number.isFinite(m) ? Math.min(Math.max(Math.floor(m), 0), 30) : 0;
+      s = Number.isFinite(s) ? Math.min(Math.max(Math.floor(s), 0), 59) : 0;
+      let t = m * 60 + s;
+      if (t > MAX_SEC) t = MAX_SEC;
+      if (t < 1) t = 1;
+      return t;
+    }
+    function writeSetting(t) {
+      $('min').value = Math.floor(t / 60);
+      $('sec').value = String(t % 60).padStart(2, '0');
+    }
+    function applySetting(t) {
+      writeSetting(t);
+      totalMs = t * 1000;
+      remainingMs = totalMs;
+      if (state === 'finished') setState('idle');
+      saveSettings();
+      render();
+    }
+    function onInputChange() {
+      applySetting(clampSetting(parseInt($('min').value, 10), parseInt($('sec').value, 10)));
+    }
+    function saveSettings() {
+      try {
+        localStorage.setItem(STORE_KEY, JSON.stringify({
+          sec: totalMs / 1000, cd: $('cdOn').checked, sound: $('soundOn').checked
+        }));
+      } catch (e) {}
+    }
+    function loadSettings() {
+      try {
+        const s = JSON.parse(localStorage.getItem(STORE_KEY));
+        if (s) {
+          if (typeof s.cd === 'boolean') $('cdOn').checked = s.cd;
+          if (typeof s.sound === 'boolean') $('soundOn').checked = s.sound;
+          if (Number.isFinite(s.sec)) { applySetting(clampSetting(Math.floor(s.sec / 60), s.sec % 60)); return; }
+        }
+      } catch (e) {}
+      applySetting(180);
+    }
+
+    // ---------- 状態遷移 ----------
+    const LABELS = {
+      idle: ['準備完了', 'スタート'],
+      countdown: ['まもなく開始', '中止'],
+      running: ['競技中', '一時停止'],
+      paused: ['一時停止中', '再開'],
+      finished: ['TIME UP', 'もう一度']
+    };
+    function setState(s) {
+      state = s;
+      document.body.className = s;
+      statusEl.textContent = LABELS[s][0];
+      startBtn.firstChild.textContent = LABELS[s][1];
+      // 競技中はリセット不可（誤操作防止）。一時停止してからリセットする
+      resetBtn.disabled = (s === 'running');
+      const lock = (s === 'countdown' || s === 'running' || s === 'paused');
+      document.querySelectorAll('#min, #sec, .preset').forEach((el) => { el.disabled = lock; });
+      keepAwake(lock);
+    }
+
+    function start() {
+      ensureAudio();
+      if (state === 'finished') remainingMs = totalMs;
+      if (state === 'paused') { beginRun(); return; }   // 再開は即座に
+      if ($('cdOn').checked) {
+        cdEndAt = performance.now() + CD_SEC * 1000;
+        lastCd = null;
+        setState('countdown');
+        tick();
+      } else {
+        beginRun();
+      }
+    }
+    function beginRun() {
+      endAt = performance.now() + remainingMs;
+      lastSec = Math.ceil(remainingMs / 1000);
+      startFlashUntil = performance.now() + 1500;
+      startSound();
+      setState('running');
+      statusEl.textContent = 'START!';
+      render();
+    }
+    function pause() {
+      if (state === 'running') {
+        remainingMs = Math.max(0, endAt - performance.now());
+        setState('paused');
+      } else if (state === 'countdown') {
+        setState('idle');
+      }
+      render();
+    }
+    function reset() {
+      if (state === 'running') return;
+      remainingMs = totalMs;
+      setState('idle');
+      render();
+    }
+    function finish() {
+      remainingMs = 0;
+      setState('finished');
+      buzzer();
+      render();
+    }
+    function toggle() {
+      if (state === 'countdown' || state === 'running') pause();
+      else start();
+    }
+
+    // ---------- 描画・計時 ----------
+    function fmt(ms) {
+      const s = Math.ceil(ms / 1000);
+      return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+    }
+    function render() {
+      if (state === 'countdown') {
+        display.textContent = Math.max(1, Math.ceil((cdEndAt - performance.now()) / 1000));
+      } else {
+        display.textContent = fmt(remainingMs);
+      }
+      $('bar').style.width = (remainingMs / totalMs * 100) + '%';
+      document.body.classList.toggle('warn', state === 'running' && remainingMs <= 10000);
+    }
+    function tick() {
+      const now = performance.now();
+      if (state === 'countdown') {
+        const left = cdEndAt - now;
+        if (left <= 0) { beginRun(); return; }
+        const n = Math.ceil(left / 1000);
+        if (n !== lastCd) { lastCd = n; tickSound(); }
+      } else if (state === 'running') {
+        remainingMs = endAt - now;
+        if (remainingMs <= 0) { finish(); return; }
+        const s = Math.ceil(remainingMs / 1000);
+        if (s !== lastSec) {
+          lastSec = s;
+          if (s <= 5) lastSecSound();      // 残り5秒から毎秒
+        }
+        if (now > startFlashUntil && statusEl.textContent === 'START!') statusEl.textContent = LABELS.running[0];
+      } else {
+        return;
+      }
+      render();
+    }
+    setInterval(tick, 50);
+
+    // ---------- 全画面 ----------
+    function toggleFs() {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+      else document.exitFullscreen?.();
+    }
+
+    // ---------- イベント ----------
+    startBtn.addEventListener('click', toggle);
+    resetBtn.addEventListener('click', reset);
+    $('fsBtn').addEventListener('click', toggleFs);
+    $('min').addEventListener('change', onInputChange);
+    $('sec').addEventListener('change', onInputChange);
+    $('cdOn').addEventListener('change', saveSettings);
+    $('soundOn').addEventListener('change', saveSettings);
+    document.querySelectorAll('.preset').forEach((b) => {
+      b.addEventListener('click', () => applySetting(Number(b.dataset.sec)));
+    });
+    // クリック後にフォーカスを外し、Spaceキーで二重に操作されないようにする
+    document.addEventListener('click', (e) => {
+      if (e.target.matches('button, input[type=checkbox]')) e.target.blur();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.target.matches('input[type=number]')) {
+        if (e.key === 'Enter') e.target.blur();
+        return;
+      }
+      if (e.code === 'Space') { e.preventDefault(); toggle(); }
+      else if (e.key === 'r' || e.key === 'R') reset();
+      else if (e.key === 'f' || e.key === 'F') toggleFs();
+    });
+
+    loadSettings();
+    setState('idle');
+    render();
+  </script>
+</body>
+</html>
