@@ -380,7 +380,10 @@
         const left = cdEndAt - now;
         if (left <= 0) { beginRun(); return; }
         const n = Math.ceil(left / 1000);
-        if (n !== lastCd) { lastCd = n; tickSound(); }
+        if (n !== lastCd) {
+          lastCd = n;
+          if (n <= 3) tickSound();         // 音は3秒前から
+        }
       } else if (state === 'running') {
         remainingMs = endAt - now;
         if (remainingMs <= 0) { finish(); return; }
